@@ -3,13 +3,14 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   # Full gate.  macOS is where the project is developed and where the whole
   # `make test` matrix (TIGR, Juggler, Cocoa hosts, Rosetta x86-64 slice,
   # QEMU RV64, link mode, varargs) is actually exercisable.
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -20,6 +21,12 @@ jobs:
 
       - name: Build the x86-64 slice
         run: make x64
+
+      - name: Set up Rosetta for the x86-64 tests
+        run: |
+          if [ "$(uname -m)" = "arm64" ] && ! arch -x86_64 /usr/bin/true; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
 
       - name: Full test suite
         run: make test
